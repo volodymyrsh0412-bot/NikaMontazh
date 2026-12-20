@@ -16,6 +16,7 @@ set M_LOGIN3=2. У браузері натисніть Control V, потім Ent
 set M_LOGIN4=3. Якщо є кнопка Authorize, натисніть її.
 set M_SCOPE=Потрібен додатковий дозвіл. Зробіть так само: Enter тут, у браузері Control V, Enter, Authorize.
 set M_MYREPO=Мій репозиторій:
+set M_NONET=Немає зв'язку з GitHub: комп'ютер не може дістати github.com. Перевірте інтернет (або вимкніть VPN чи проксі, якщо вони є) і запустіть цей файл ще раз.
 set M_PUSHERR=ПОМИЛКА. Скопіюйте весь текст з вікна і надішліть Claude.
 set M_WAIT=Файли завантажено. Тепер чекаю, поки GitHub збере Ніку Монтаж. Перша збірка триває близько 10 хвилин, далі швидше. Не закривайте вікно.
 set M_NORUNINFO=Збірка не з'явилася. Збираю відомості для Claude.
@@ -41,6 +42,7 @@ set M_LOGIN3=2. В браузере нажмите Control V, затем Enter. 
 set M_LOGIN4=3. Если есть кнопка Authorize, нажмите её.
 set M_SCOPE=Нужно дополнительное разрешение. Сделайте то же самое: Enter здесь, в браузере Control V, Enter, Authorize.
 set M_MYREPO=Мой репозиторий:
+set M_NONET=Нет связи с GitHub: компьютер не может достучаться до github.com. Проверьте интернет (или отключите VPN или прокси, если они есть) и запустите этот файл ещё раз.
 set M_PUSHERR=ОШИБКА. Скопируйте весь текст из окна и отправьте Claude.
 set M_WAIT=Файлы загружены. Теперь жду, пока GitHub соберёт Нику Монтаж. Первая сборка около 10 минут. Не закрывайте окно.
 set M_NORUNINFO=Сборка не появилась. Собираю сведения для Claude.
@@ -66,6 +68,7 @@ set M_LOGIN3=2. In the browser press Control V, then Enter. The code is already 
 set M_LOGIN4=3. If there is an Authorize button, press it.
 set M_SCOPE=An extra permission is needed. Do the same: Enter here, in the browser Control V, Enter, Authorize.
 set M_MYREPO=My repository:
+set M_NONET=No connection to GitHub: the computer cannot reach github.com. Check the internet (or turn off a VPN or proxy) and run this file again.
 set M_PUSHERR=ERROR. Copy all the text from this window and send it to Claude.
 set M_WAIT=The files are uploaded. Now waiting for GitHub to build Nika Montazh. The first build takes about 10 minutes. Do not close this window.
 set M_NORUNINFO=The build did not appear. Collecting details for Claude.
@@ -127,7 +130,25 @@ if not defined GN git config --global user.name "Volodymyr Shubynets"
 for /f "delims=" %%a in ('git config --global user.email 2^>nul') do set GE=%%a
 if not defined GE git config --global user.email "volodymyrsh0412@gmail.com"
 
-for /f %%a in ('gh api user --jq .login') do set OWNER=%%a
+rem Without internet "gh api user" gives nothing and the address becomes github.com//NikaMontazh: check, retry, explain.
+set OWNER=
+set TRY=0
+:owner
+set /a TRY+=1
+for /f %%a in ('gh api user --jq .login 2^>nul') do set OWNER=%%a
+if defined OWNER goto owner_ok
+if %TRY% GEQ 4 goto nonet
+echo ... %TRY% ...
+timeout /t 5 /nobreak >nul
+goto owner
+:nonet
+echo.
+echo %M_NONET%
+echo %M_NONET%> "%~dp0error.txt"
+powershell -c "[console]::beep(400,700)"
+pause
+exit /b
+:owner_ok
 set REPO=%OWNER%/NikaMontazh
 set URL=https://github.com/%REPO%.git
 set LOG=%~dp0nika-montazh-log.txt
